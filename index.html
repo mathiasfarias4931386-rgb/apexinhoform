@@ -7,12 +7,10 @@
   <meta name="theme-color" content="#17152b">
   <meta name="description" content="Você está convidado para uma noite especial!">
   <title>Mathias Gabriel | Uma noite épica</title>
-
   <link rel="stylesheet" href="formatura.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="formatura.js" defer></script>
 </head>
-
 <body>
   <div class="background-effects" aria-hidden="true">
     <div class="stars"></div>
@@ -113,7 +111,8 @@
             id="guest-name"
             name="name"
             placeholder="Digite seu nome completo"
-            maxlength="80"
+            maxlength="90"
+            minlength="3"
             required
           >
 
@@ -129,9 +128,11 @@
         <div class="result-icon">✦</div>
         <h3>Você já está na lista!</h3>
         <p id="registered-name"></p>
+
         <button class="secondary-button" id="cancel-registration" type="button">
           Cancelar minha inscrição
         </button>
+
         <p class="form-message" id="cancel-message" role="status"></p>
       </div>
 
@@ -148,7 +149,9 @@
     <p>Uma noite mágica está chegando.</p>
     <strong>MATHIAS GABRIEL</strong>
     <span>DEZEMBRO · 2026</span>
-    <button type="button" class="admin-access" id="open-admin">Área administrativa</button>
+    <button type="button" class="admin-access" id="open-admin">
+      Área administrativa
+    </button>
   </footer>
 
   <div class="modal" id="admin-modal" hidden>
@@ -158,6 +161,7 @@
       <div id="admin-login">
         <span class="eyebrow">ACESSO RESTRITO</span>
         <h2>Administrador</h2>
+
         <form id="admin-login-form">
           <label for="admin-email">E-mail</label>
           <input type="email" id="admin-email" required>
@@ -166,6 +170,7 @@
           <input type="password" id="admin-password" required>
 
           <button class="primary-button form-button" type="submit">Entrar</button>
+
           <p class="form-message" id="admin-login-message" role="status"></p>
         </form>
       </div>
@@ -173,9 +178,17 @@
       <div id="admin-dashboard" hidden>
         <span class="eyebrow">PAINEL PRIVADO</span>
         <h2>Lista de convidados</h2>
+
         <p id="guest-count">Carregando convidados...</p>
         <div id="guest-list"></div>
-        <button class="secondary-button" id="admin-logout" type="button">Sair</button>
+
+        <button class="secondary-button" id="refresh-guests" type="button">
+          Atualizar lista
+        </button>
+
+        <button class="secondary-button" id="admin-logout" type="button">
+          Sair
+        </button>
       </div>
     </div>
   </div>
