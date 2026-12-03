@@ -1,0 +1,183 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#17152b">
+  <meta name="description" content="Você está convidado para uma noite especial!">
+  <title>Mathias Gabriel | Uma noite épica</title>
+
+  <link rel="stylesheet" href="formatura.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="formatura.js" defer></script>
+</head>
+
+<body>
+  <div class="background-effects" aria-hidden="true">
+    <div class="stars"></div>
+    <div class="glow glow-one"></div>
+    <div class="glow glow-two"></div>
+  </div>
+
+  <header class="topbar">
+    <a href="#" class="brand">✦ MATHIAS GABRIEL</a>
+    <span class="topbar-label">CONVITE ESPECIAL</span>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-content">
+        <span class="eyebrow">UMA NOITE PARA ENTRAR NA HISTÓRIA</span>
+
+        <div class="graduation-cap" aria-hidden="true">
+          <span class="cap-board"></span>
+          <span class="cap-base"></span>
+          <span class="cap-tassel"></span>
+        </div>
+
+        <h1>Uma nova<br><span>aventura</span> começa!</h1>
+
+        <p class="hero-description">
+          Depois de tantas histórias, desafios e conquistas,
+          chegou a hora de celebrar um capítulo inesquecível.
+        </p>
+
+        <a href="#confirmar" class="primary-button">
+          Aceitar convite <span>✦</span>
+        </a>
+
+        <div class="scroll-hint">ROLE PARA DESCOBRIR ↓</div>
+      </div>
+
+      <div class="hero-decoration" aria-hidden="true">
+        <div class="moon"></div>
+        <div class="floating-star star-one">✦</div>
+        <div class="floating-star star-two">✧</div>
+        <div class="floating-star star-three">✦</div>
+        <div class="floating-sword">⚔</div>
+      </div>
+    </section>
+
+    <section class="event-section" id="evento">
+      <div class="section-heading">
+        <span class="eyebrow">MARQUE NA SUA AGENDA</span>
+        <h2>O grande dia</h2>
+        <p>Uma celebração preparada com muito carinho.</p>
+      </div>
+
+      <div class="event-card">
+        <div class="event-date">
+          <span>DEZEMBRO</span>
+          <strong>16</strong>
+          <span>QUARTA-FEIRA</span>
+        </div>
+
+        <div class="event-divider"></div>
+
+        <div class="event-info">
+          <div>
+            <span>HORÁRIO</span>
+            <strong>18:00</strong>
+          </div>
+          <div>
+            <span>OCASIÃO</span>
+            <strong>Minha formatura</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="countdown-area">
+        <span class="eyebrow">A CONTAGEM REGRESSIVA COMEÇOU</span>
+        <div class="countdown" id="countdown">
+          <div><strong id="days">00</strong><span>DIAS</span></div>
+          <div><strong id="hours">00</strong><span>HORAS</span></div>
+          <div><strong id="minutes">00</strong><span>MINUTOS</span></div>
+          <div><strong id="seconds">00</strong><span>SEGUNDOS</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="invitation-section" id="confirmar">
+      <div class="section-heading">
+        <span class="eyebrow">VOCÊ FAZ PARTE DESSA HISTÓRIA</span>
+        <h2>Vai comemorar comigo?</h2>
+        <p>Confirme sua presença preenchendo os campos abaixo.</p>
+      </div>
+
+      <div class="form-card" id="registration-view">
+        <form id="registration-form">
+          <label for="guest-name">Seu nome</label>
+          <input
+            type="text"
+            id="guest-name"
+            name="name"
+            placeholder="Digite seu nome completo"
+            maxlength="80"
+            required
+          >
+
+          <button type="submit" class="primary-button form-button" id="submit-button">
+            Confirmar presença ✦
+          </button>
+
+          <p class="form-message" id="form-message" role="status"></p>
+        </form>
+      </div>
+
+      <div class="form-card result-card" id="already-registered" hidden>
+        <div class="result-icon">✦</div>
+        <h3>Você já está na lista!</h3>
+        <p id="registered-name"></p>
+        <button class="secondary-button" id="cancel-registration" type="button">
+          Cancelar minha inscrição
+        </button>
+        <p class="form-message" id="cancel-message" role="status"></p>
+      </div>
+
+      <div class="form-card result-card" id="success-view" hidden>
+        <div class="result-icon">✧</div>
+        <h3>Presença confirmada!</h3>
+        <p>Seu nome está na lista. Estamos esperando você!</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-star">✦</div>
+    <p>Uma noite mágica está chegando.</p>
+    <strong>MATHIAS GABRIEL</strong>
+    <span>DEZEMBRO · 2026</span>
+    <button type="button" class="admin-access" id="open-admin">Área administrativa</button>
+  </footer>
+
+  <div class="modal" id="admin-modal" hidden>
+    <div class="modal-content">
+      <button class="modal-close" id="close-admin" type="button" aria-label="Fechar">×</button>
+
+      <div id="admin-login">
+        <span class="eyebrow">ACESSO RESTRITO</span>
+        <h2>Administrador</h2>
+        <form id="admin-login-form">
+          <label for="admin-email">E-mail</label>
+          <input type="email" id="admin-email" required>
+
+          <label for="admin-password">Senha</label>
+          <input type="password" id="admin-password" required>
+
+          <button class="primary-button form-button" type="submit">Entrar</button>
+          <p class="form-message" id="admin-login-message" role="status"></p>
+        </form>
+      </div>
+
+      <div id="admin-dashboard" hidden>
+        <span class="eyebrow">PAINEL PRIVADO</span>
+        <h2>Lista de convidados</h2>
+        <p id="guest-count">Carregando convidados...</p>
+        <div id="guest-list"></div>
+        <button class="secondary-button" id="admin-logout" type="button">Sair</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
