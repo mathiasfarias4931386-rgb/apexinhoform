@@ -1,5 +1,10 @@
 
+/* ========================================
+   CONFIGURAÇÃO SUPABASE
+======================================== */
+
 const SUPABASE_URL = 'https://igcihfkmsbbigdbcvimh.supabase.co';
+
 const SUPABASE_KEY = 'sb_publishable_4JDrBkeSY_kb2Gc8H79WLg_lv4UZgAK';
 
 const ADMIN_UID = '0e3ff64a-7c9e-4d11-b9e5-14a3c6d8464a';
@@ -12,6 +17,10 @@ const supabaseClient = window.supabase.createClient(
 const TOKEN_KEY = 'mathias_guest_token';
 
 const $ = (id) => document.getElementById(id);
+
+/* ========================================
+   TOKEN DO CONVIDADO
+======================================== */
 
 let guestToken = localStorage.getItem(TOKEN_KEY);
 
@@ -76,7 +85,10 @@ async function checkRegistration() {
 
     if (error) throw error;
 
-    if (data && data.registered) {
+    if (data && data.registered && data.name) {
+      showAlreadyRegistered(data.name);
+    } else if (data && data.name) {
+      // Compatibilidade com a versão antiga da função SQL
       showAlreadyRegistered(data.name);
     } else {
       showRegistration();
@@ -84,6 +96,12 @@ async function checkRegistration() {
 
   } catch (error) {
     console.error('Erro ao verificar inscrição:', error);
+
+    showMessage(
+      $('form-message'),
+      'Não foi possível verificar sua inscrição. Atualize a página.'
+    );
+
     showRegistration();
   }
 }
@@ -121,9 +139,9 @@ $('registration-form').addEventListener('submit', async (event) => {
 
     if (error) throw error;
 
-    if (!data || !data.success) {
+    if (!data || data.success !== true) {
       throw new Error(
-        'Esta inscrição já foi realizada ou não foi possível confirmar.'
+        data?.error || 'Não foi possível confirmar sua presença.'
       );
     }
 
@@ -170,19 +188,20 @@ $('cancel-registration').addEventListener('click', async () => {
 
     if (error) throw error;
 
-    if (!data || !data.success) {
+    // A função SQL retorna JSON com success: true ou false.
+    if (!data || data.success !== true) {
       throw new Error(
-        'Não foi possível cancelar a inscrição.'
+        'Não foi possível cancelar. Verifique se existe uma inscrição confirmada.'
       );
     }
 
-    showRegistration();
-
     $('guest-name').value = '';
+
+    showRegistration();
 
     showMessage(
       $('form-message'),
-      'Inscrição cancelada.',
+      'Sua inscrição foi cancelada com sucesso.',
       'success'
     );
 
@@ -191,7 +210,7 @@ $('cancel-registration').addEventListener('click', async () => {
 
     showMessage(
       message,
-      error.message || 'Erro ao cancelar.'
+      error.message || 'Erro ao cancelar inscrição.'
     );
 
   } finally {
@@ -213,6 +232,7 @@ function closeAdminModal() {
 }
 
 $('open-admin').addEventListener('click', openAdminModal);
+
 $('close-admin').addEventListener('click', closeAdminModal);
 
 $('admin-modal').addEventListener('click', (event) => {
@@ -245,7 +265,7 @@ $('admin-login-form').addEventListener('submit', async (event) => {
 
     if (error) throw error;
 
-    if (data.user.id !== ADMIN_UID) {
+    if (!data.user || data.user.id !== ADMIN_UID) {
       await supabaseClient.auth.signOut();
 
       throw new Error(
@@ -283,6 +303,19 @@ async function loadGuests() {
   list.innerHTML = '<p>Carregando convidados...</p>';
 
   try {
+    // Confirmar que existe uma sessão administrativa
+    const { data: sessionData, error: sessionError } =
+      await supabaseClient.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    if (
+      !sessionData.session ||
+      sessionData.session.user.id !== ADMIN_UID
+    ) {
+      throw new Error('Sessão administrativa inválida.');
+    }
+
     const { data, error } = await supabaseClient
       .from('guest_registrations')
       .select('name, created_at, status')
@@ -328,7 +361,7 @@ async function loadGuests() {
     count.textContent = 'Erro ao carregar convidados';
 
     list.textContent =
-      'Não foi possível carregar a lista.';
+      error.message || 'Não foi possível carregar a lista.';
   }
 }
 
@@ -337,14 +370,19 @@ async function loadGuests() {
 ======================================== */
 
 $('admin-logout').addEventListener('click', async () => {
-  await supabaseClient.auth.signOut();
+  try {
+    await supabaseClient.auth.signOut();
 
-  $('admin-dashboard').hidden = true;
-  $('admin-login').hidden = false;
+    $('admin-dashboard').hidden = true;
+    $('admin-login').hidden = false;
 
-  $('admin-login-form').reset();
+    $('admin-login-form').reset();
 
-  $('admin-login-message').textContent = '';
+    $('admin-login-message').textContent = '';
+
+  } catch (error) {
+    console.error('Erro ao sair:', error);
+  }
 });
 
 /* ========================================
@@ -355,8 +393,7 @@ function updateCountdown() {
   const eventDate = new Date('2026-12-16T18:00:00-03:00');
   const now = new Date();
 
-  const difference =
-    eventDate.getTime() - now.getTime();
+  const difference = eventDate.getTime() - now.getTime();
 
   if (difference <= 0) {
     $('countdown').innerHTML =
@@ -398,8 +435,7 @@ async function initialize() {
 
   await checkRegistration();
 
-  const { data, error } =
-    await supabaseClient.auth.getSession();
+  const { data, error } = await supabaseClient.auth.getSession();
 
   if (error) {
     console.error('Erro ao verificar sessão:', error);
