@@ -282,13 +282,39 @@ async function loadGuests() {
 
     data.forEach((guest) => {
       const item = document.createElement('div');
+      
+async function loadGuests() {
+  const list = $('guest-list');
+  const count = $('guest-count');
+
+  list.innerHTML = '<p>Carregando convidados...</p>';
+
+  try {
+    const { data, error } = await supabaseClient
+      .from('guest_registrations')
+      .select('name, created_at, status')
+      .eq('status', 'confirmed')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+
+    count.textContent = `Total de convidados: ${data.length}`;
+
+    list.innerHTML = '';
+
+    if (!data.length) {
+      list.innerHTML = '<p>Nenhum convidado confirmado ainda.</p>';
+      return;
+    }
+
+    data.forEach((guest) => {
+      const item = document.createElement('div');
       item.className = 'guest-item';
 
       const name = document.createElement('strong');
       name.textContent = guest.name;
 
       const date = document.createElement('span');
-
       date.textContent = guest.created_at
         ? new Date(guest.created_at).toLocaleString('pt-BR')
         : 'Data não disponível';
@@ -301,11 +327,10 @@ async function loadGuests() {
 
   } catch (error) {
     console.error('Erro ao carregar convidados:', error);
-
-    list.textContent =
-      'Não foi possível carregar a lista.';
+    list.textContent = 'Não foi possível carregar a lista.';
   }
 }
+
 
 /* SAIR DO ADMINISTRADOR */
 
