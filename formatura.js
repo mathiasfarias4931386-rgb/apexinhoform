@@ -17,6 +17,7 @@ let guestToken = localStorage.getItem(TOKEN_KEY);
 
 if (!guestToken) {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
+
   guestToken = Array.from(bytes)
     .map(byte => byte.toString(16).padStart(2, '0'))
     .join('');
@@ -46,7 +47,8 @@ function showAlreadyRegistered(name) {
   $('already-registered').hidden = false;
   $('success-view').hidden = true;
 
-  $('registered-name').textContent = `Inscrição encontrada para: ${name}`;
+  $('registered-name').textContent =
+    `Inscrição encontrada para: ${name}`;
 }
 
 function showSuccess() {
@@ -68,11 +70,12 @@ async function checkRegistration() {
 
     if (error) throw error;
 
-    if (data && data.name) {
+    if (data && data.registered) {
       showAlreadyRegistered(data.name);
     } else {
       showRegistration();
     }
+
   } catch (error) {
     console.error('Erro ao verificar inscrição:', error);
     showRegistration();
@@ -88,8 +91,8 @@ $('registration-form').addEventListener('submit', async (event) => {
   const button = $('submit-button');
   const message = $('form-message');
 
-  if (!name) {
-    showMessage(message, 'Digite seu nome.');
+  if (name.length < 3 || name.length > 90) {
+    showMessage(message, 'Digite um nome entre 3 e 90 caracteres.');
     return;
   }
 
@@ -107,17 +110,22 @@ $('registration-form').addEventListener('submit', async (event) => {
 
     if (error) throw error;
 
-    if (data && data.error) {
-      throw new Error(data.error);
+    if (!data || !data.success) {
+      throw new Error(
+        'Esta inscrição já foi realizada ou não foi possível confirmar.'
+      );
     }
 
     showSuccess();
+
   } catch (error) {
     console.error('Erro ao cadastrar:', error);
+
     showMessage(
       message,
       error.message || 'Não foi possível confirmar. Tente novamente.'
     );
+
   } finally {
     button.disabled = false;
     button.textContent = 'Confirmar presença ✦';
@@ -149,16 +157,27 @@ $('cancel-registration').addEventListener('click', async () => {
 
     if (error) throw error;
 
-    if (data === false || (data && data.error)) {
+    if (!data || !data.success) {
       throw new Error('Não foi possível cancelar a inscrição.');
     }
 
     showRegistration();
     $('guest-name').value = '';
-    showMessage($('form-message'), 'Inscrição cancelada.', 'success');
+
+    showMessage(
+      $('form-message'),
+      'Inscrição cancelada.',
+      'success'
+    );
+
   } catch (error) {
     console.error('Erro ao cancelar:', error);
-    showMessage(message, error.message || 'Erro ao cancelar.');
+
+    showMessage(
+      message,
+      error.message || 'Erro ao cancelar.'
+    );
+
   } finally {
     button.disabled = false;
     button.textContent = 'Cancelar minha inscrição';
@@ -207,16 +226,25 @@ $('admin-login-form').addEventListener('submit', async (event) => {
 
     if (data.user.id !== ADMIN_UID) {
       await supabaseClient.auth.signOut();
-      throw new Error('Esta conta não tem permissão de administrador.');
+
+      throw new Error(
+        'Esta conta não tem permissão de administrador.'
+      );
     }
 
     $('admin-login').hidden = true;
     $('admin-dashboard').hidden = false;
 
     await loadGuests();
+
   } catch (error) {
     console.error('Erro no login:', error);
-    showMessage(message, error.message || 'Não foi possível entrar.');
+
+    showMessage(
+      message,
+      error.message || 'Não foi possível entrar.'
+    );
+
   } finally {
     button.disabled = false;
     button.textContent = 'Entrar';
@@ -235,16 +263,20 @@ async function loadGuests() {
     const { data, error } = await supabaseClient
       .from('guest_registrations')
       .select('name, created_at')
+      .eq('status', 'confirmed')
       .order('created_at', { ascending: false });
 
     if (error) throw error;
 
-    count.textContent = `Total de convidados: ${data.length}`;
+    count.textContent =
+      `Total de convidados: ${data.length}`;
 
     list.innerHTML = '';
 
     if (!data.length) {
-      list.innerHTML = '<p>Nenhum convidado cadastrado ainda.</p>';
+      list.innerHTML =
+        '<p>Nenhum convidado cadastrado ainda.</p>';
+
       return;
     }
 
@@ -256,17 +288,22 @@ async function loadGuests() {
       name.textContent = guest.name;
 
       const date = document.createElement('span');
+
       date.textContent = guest.created_at
         ? new Date(guest.created_at).toLocaleString('pt-BR')
         : 'Data não disponível';
 
       item.appendChild(name);
       item.appendChild(date);
+
       list.appendChild(item);
     });
+
   } catch (error) {
     console.error('Erro ao carregar convidados:', error);
-    list.textContent = 'Não foi possível carregar a lista.';
+
+    list.textContent =
+      'Não foi possível carregar a lista.';
   }
 }
 
@@ -288,20 +325,28 @@ function updateCountdown() {
   const eventDate = new Date('2026-12-16T18:00:00-03:00');
   const now = new Date();
 
-  const difference = eventDate.getTime() - now.getTime();
+  const difference =
+    eventDate.getTime() - now.getTime();
 
   if (difference <= 0) {
-    $('countdown').innerHTML = '<h3>O grande dia chegou! ✨</h3>';
+    $('countdown').innerHTML =
+      '<h3>O grande dia chegou! ✨</h3>';
+
     return;
   }
 
-  const days = Math.floor(difference / (1000 * 60 * 60 * 24));
+  const days = Math.floor(
+    difference / (1000 * 60 * 60 * 24)
+  );
+
   const hours = Math.floor(
     (difference / (1000 * 60 * 60)) % 24
   );
+
   const minutes = Math.floor(
     (difference / (1000 * 60)) % 60
   );
+
   const seconds = Math.floor(
     (difference / 1000) % 60
   );
@@ -316,15 +361,23 @@ function updateCountdown() {
 
 async function initialize() {
   updateCountdown();
+
   setInterval(updateCountdown, 1000);
 
   await checkRegistration();
 
-  const { data } = await supabaseClient.auth.getSession();
+  const { data, error } =
+    await supabaseClient.auth.getSession();
+
+  if (error) {
+    console.error('Erro ao verificar sessão:', error);
+    return;
+  }
 
   if (data.session && data.session.user.id === ADMIN_UID) {
     $('admin-login').hidden = true;
     $('admin-dashboard').hidden = false;
+
     await loadGuests();
   }
 }
