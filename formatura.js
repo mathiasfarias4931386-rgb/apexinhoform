@@ -25,7 +25,9 @@ if (!guestToken) {
   localStorage.setItem(TOKEN_KEY, guestToken);
 }
 
-/* MENSAGENS */
+/* ========================================
+   MENSAGENS
+======================================== */
 
 function showMessage(element, message, type = 'error') {
   if (!element) return;
@@ -34,7 +36,9 @@ function showMessage(element, message, type = 'error') {
   element.dataset.type = type;
 }
 
-/* ALTERNAR TELAS */
+/* ========================================
+   ALTERNAR TELAS
+======================================== */
 
 function showRegistration() {
   $('registration-view').hidden = false;
@@ -57,7 +61,9 @@ function showSuccess() {
   $('success-view').hidden = false;
 }
 
-/* VERIFICAR INSCRIÇÃO */
+/* ========================================
+   VERIFICAR INSCRIÇÃO
+======================================== */
 
 async function checkRegistration() {
   try {
@@ -82,7 +88,9 @@ async function checkRegistration() {
   }
 }
 
-/* CADASTRAR CONVIDADO */
+/* ========================================
+   CADASTRAR CONVIDADO
+======================================== */
 
 $('registration-form').addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -92,7 +100,10 @@ $('registration-form').addEventListener('submit', async (event) => {
   const message = $('form-message');
 
   if (name.length < 3 || name.length > 90) {
-    showMessage(message, 'Digite um nome entre 3 e 90 caracteres.');
+    showMessage(
+      message,
+      'Digite um nome entre 3 e 90 caracteres.'
+    );
     return;
   }
 
@@ -132,7 +143,9 @@ $('registration-form').addEventListener('submit', async (event) => {
   }
 });
 
-/* CANCELAR INSCRIÇÃO */
+/* ========================================
+   CANCELAR INSCRIÇÃO
+======================================== */
 
 $('cancel-registration').addEventListener('click', async () => {
   const button = $('cancel-registration');
@@ -158,10 +171,13 @@ $('cancel-registration').addEventListener('click', async () => {
     if (error) throw error;
 
     if (!data || !data.success) {
-      throw new Error('Não foi possível cancelar a inscrição.');
+      throw new Error(
+        'Não foi possível cancelar a inscrição.'
+      );
     }
 
     showRegistration();
+
     $('guest-name').value = '';
 
     showMessage(
@@ -184,7 +200,9 @@ $('cancel-registration').addEventListener('click', async () => {
   }
 });
 
-/* MODAL ADMINISTRATIVO */
+/* ========================================
+   MODAL ADMINISTRATIVO
+======================================== */
 
 function openAdminModal() {
   $('admin-modal').hidden = false;
@@ -203,13 +221,16 @@ $('admin-modal').addEventListener('click', (event) => {
   }
 });
 
-/* LOGIN ADMINISTRADOR */
+/* ========================================
+   LOGIN ADMINISTRADOR
+======================================== */
 
 $('admin-login-form').addEventListener('submit', async (event) => {
   event.preventDefault();
 
   const email = $('admin-email').value.trim();
   const password = $('admin-password').value;
+
   const button = $('admin-login-form').querySelector('button');
   const message = $('admin-login-message');
 
@@ -251,38 +272,10 @@ $('admin-login-form').addEventListener('submit', async (event) => {
   }
 });
 
-/* CARREGAR LISTA DE CONVIDADOS */
+/* ========================================
+   CARREGAR CONVIDADOS CONFIRMADOS
+======================================== */
 
-async function loadGuests() {
-  const list = $('guest-list');
-  const count = $('guest-count');
-
-  list.innerHTML = '<p>Carregando convidados...</p>';
-
-  try {
-    const { data, error } = await supabaseClient
-      .from('guest_registrations')
-      .select('name, created_at')
-      .eq('status', 'confirmed')
-      .order('created_at', { ascending: false });
-
-    if (error) throw error;
-
-    count.textContent =
-      `Total de convidados: ${data.length}`;
-
-    list.innerHTML = '';
-
-    if (!data.length) {
-      list.innerHTML =
-        '<p>Nenhum convidado cadastrado ainda.</p>';
-
-      return;
-    }
-
-    data.forEach((guest) => {
-      const item = document.createElement('div');
-      
 async function loadGuests() {
   const list = $('guest-list');
   const count = $('guest-count');
@@ -298,12 +291,15 @@ async function loadGuests() {
 
     if (error) throw error;
 
-    count.textContent = `Total de convidados: ${data.length}`;
+    count.textContent =
+      `Total de convidados: ${data.length}`;
 
     list.innerHTML = '';
 
     if (!data.length) {
-      list.innerHTML = '<p>Nenhum convidado confirmado ainda.</p>';
+      list.innerHTML =
+        '<p>Nenhum convidado confirmado ainda.</p>';
+
       return;
     }
 
@@ -315,6 +311,7 @@ async function loadGuests() {
       name.textContent = guest.name;
 
       const date = document.createElement('span');
+
       date.textContent = guest.created_at
         ? new Date(guest.created_at).toLocaleString('pt-BR')
         : 'Data não disponível';
@@ -327,12 +324,17 @@ async function loadGuests() {
 
   } catch (error) {
     console.error('Erro ao carregar convidados:', error);
-    list.textContent = 'Não foi possível carregar a lista.';
+
+    count.textContent = 'Erro ao carregar convidados';
+
+    list.textContent =
+      'Não foi possível carregar a lista.';
   }
 }
 
-
-/* SAIR DO ADMINISTRADOR */
+/* ========================================
+   SAIR DO ADMINISTRADOR
+======================================== */
 
 $('admin-logout').addEventListener('click', async () => {
   await supabaseClient.auth.signOut();
@@ -341,10 +343,13 @@ $('admin-logout').addEventListener('click', async () => {
   $('admin-login').hidden = false;
 
   $('admin-login-form').reset();
+
   $('admin-login-message').textContent = '';
 });
 
-/* CONTAGEM REGRESSIVA */
+/* ========================================
+   CONTAGEM REGRESSIVA
+======================================== */
 
 function updateCountdown() {
   const eventDate = new Date('2026-12-16T18:00:00-03:00');
@@ -382,7 +387,9 @@ function updateCountdown() {
   $('seconds').textContent = String(seconds).padStart(2, '0');
 }
 
-/* INICIALIZAÇÃO */
+/* ========================================
+   INICIALIZAÇÃO
+======================================== */
 
 async function initialize() {
   updateCountdown();
