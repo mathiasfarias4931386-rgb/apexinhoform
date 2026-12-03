@@ -1,53 +1,35 @@
 
-/* ========================================
-   CONFIGURAÇÃO SUPABASE
-======================================== */
-
 const SUPABASE_URL = 'https://igcihfkmsbbigdbcvimh.supabase.co';
-
 const SUPABASE_KEY = 'sb_publishable_4JDrBkeSY_kb2Gc8H79WLg_lv4UZgAK';
-
 const ADMIN_UID = '0e3ff64a-7c9e-4d11-b9e5-14a3c6d8464a';
-
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
-
 const TOKEN_KEY = 'mathias_guest_token';
 
-const $ = (id) => document.getElementById(id);
+const $ = id => document.getElementById(id);
 
-/* ========================================
-   TOKEN DO CONVIDADO
-======================================== */
-
-let guestToken = localStorage.getItem(TOKEN_KEY);
-
-if (!guestToken) {
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-
-  guestToken = Array.from(bytes)
-    .map(byte => byte.toString(16).padStart(2, '0'))
-    .join('');
-
-  localStorage.setItem(TOKEN_KEY, guestToken);
-}
-
-/* ========================================
-   MENSAGENS
-======================================== */
+let supabaseClient;
+let guestToken;
+let countdownInterval;
 
 function showMessage(element, message, type = 'error') {
   if (!element) return;
-
   element.textContent = message;
   element.dataset.type = type;
 }
 
-/* ========================================
-   ALTERNAR TELAS
-======================================== */
+function getGuestToken() {
+  let token = localStorage.getItem(TOKEN_KEY);
+
+  if (!token || !/^[0-9a-f]{64}$/.test(token)) {
+    const bytes = crypto.getRandomValues(new Uint8Array(32));
+    token = Array.from(bytes)
+      .map(byte => byte.toString(16).padStart(2, '0'))
+      .join('');
+
+    localStorage.setItem(TOKEN_KEY, token);
+  }
+
+  return token;
+}
 
 function showRegistration() {
   $('registration-view').hidden = false;
@@ -59,9 +41,7 @@ function showAlreadyRegistered(name) {
   $('registration-view').hidden = true;
   $('already-registered').hidden = false;
   $('success-view').hidden = true;
-
-  $('registered-name').textContent =
-    `Inscrição encontrada para: ${name}`;
+  $('registered-name').textContent = `Inscrição encontrada para: ${name}`;
 }
 
 function showSuccess() {
@@ -70,63 +50,46 @@ function showSuccess() {
   $('success-view').hidden = false;
 }
 
-/* ========================================
-   VERIFICAR INSCRIÇÃO
-======================================== */
-
 async function checkRegistration() {
   try {
     const { data, error } = await supabaseClient.rpc(
       'get_registration',
-      {
-        p_token: guestToken
-      }
+      { p_token: guestToken }
     );
 
     if (error) throw error;
 
-    if (data && data.registered && data.name) {
-      showAlreadyRegistered(data.name);
-    } else if (data && data.name) {
-      // Compatibilidade com a versão antiga da função SQL
+    if (data && data.registered === true && data.name) {
       showAlreadyRegistered(data.name);
     } else {
       showRegistration();
     }
-
   } catch (error) {
-    console.error('Erro ao verificar inscrição:', error);
-
+    console.error(error);
+    showRegistration();
     showMessage(
       $('form-message'),
-      'Não foi possível verificar sua inscrição. Atualize a página.'
+      'Não foi possível verificar sua inscrição. Tente atualizar a página.'
     );
-
-    showRegistration();
   }
 }
 
-/* ========================================
-   CADASTRAR CONVIDADO
-======================================== */
-
-$('registration-form').addEventListener('submit', async (event) => {
+async function registerGuest(event) {
   event.preventDefault();
 
+  const form = $('registration-form');
   const name = $('guest-name').value.trim();
   const button = $('submit-button');
   const message = $('form-message');
 
   if (name.length < 3 || name.length > 90) {
-    showMessage(
-      message,
-      'Digite um nome entre 3 e 90 caracteres.'
-    );
+    showMessage(message, 'Digite um nome entre 3 e 90 caracteres.');
     return;
   }
 
   button.disabled = true;
   button.textContent = 'Confirmando...';
+  showMessage(message, '');
 
   try {
     const { data, error } = await supabaseClient.rpc(
@@ -140,40 +103,27 @@ $('registration-form').addEventListener('submit', async (event) => {
     if (error) throw error;
 
     if (!data || data.success !== true) {
-      throw new Error(
-        data?.error || 'Não foi possível confirmar sua presença.'
-      );
+      throw new Error(data?.error || 'Não foi possível confirmar sua presença.');
     }
 
     showSuccess();
+    form.reset();
 
   } catch (error) {
     console.error('Erro ao cadastrar:', error);
-
-    showMessage(
-      message,
-      error.message || 'Não foi possível confirmar. Tente novamente.'
-    );
-
+    showMessage(message, error.message || 'Erro ao confirmar presença.');
   } finally {
     button.disabled = false;
     button.textContent = 'Confirmar presença ✦';
   }
-});
+}
 
-/* ========================================
-   CANCELAR INSCRIÇÃO
-======================================== */
-
-$('cancel-registration').addEventListener('click', async () => {
+async function cancelRegistration() {
   const button = $('cancel-registration');
-  const message = $('cancel-message');
 
-  const confirmed = confirm(
-    'Tem certeza de que deseja cancelar sua inscrição?'
-  );
-
-  if (!confirmed) return;
+  if (!confirm('Tem certeza de que deseja cancelar sua inscrição?')) {
+    return;
+  }
 
   button.disabled = true;
   button.textContent = 'Cancelando...';
@@ -181,22 +131,16 @@ $('cancel-registration').addEventListener('click', async () => {
   try {
     const { data, error } = await supabaseClient.rpc(
       'cancel_registration',
-      {
-        p_token: guestToken
-      }
+      { p_token: guestToken }
     );
 
     if (error) throw error;
 
-    // A função SQL retorna JSON com success: true ou false.
     if (!data || data.success !== true) {
-      throw new Error(
-        'Não foi possível cancelar. Verifique se existe uma inscrição confirmada.'
-      );
+      throw new Error(data?.error || 'Não foi possível cancelar sua inscrição.');
     }
 
     $('guest-name').value = '';
-
     showRegistration();
 
     showMessage(
@@ -205,23 +149,16 @@ $('cancel-registration').addEventListener('click', async () => {
       'success'
     );
 
+    showMessage($('cancel-message'), '');
+
   } catch (error) {
     console.error('Erro ao cancelar:', error);
-
-    showMessage(
-      message,
-      error.message || 'Erro ao cancelar inscrição.'
-    );
-
+    showMessage($('cancel-message'), error.message || 'Erro ao cancelar.');
   } finally {
     button.disabled = false;
     button.textContent = 'Cancelar minha inscrição';
   }
-});
-
-/* ========================================
-   MODAL ADMINISTRATIVO
-======================================== */
+}
 
 function openAdminModal() {
   $('admin-modal').hidden = false;
@@ -231,31 +168,17 @@ function closeAdminModal() {
   $('admin-modal').hidden = true;
 }
 
-$('open-admin').addEventListener('click', openAdminModal);
-
-$('close-admin').addEventListener('click', closeAdminModal);
-
-$('admin-modal').addEventListener('click', (event) => {
-  if (event.target === $('admin-modal')) {
-    closeAdminModal();
-  }
-});
-
-/* ========================================
-   LOGIN ADMINISTRADOR
-======================================== */
-
-$('admin-login-form').addEventListener('submit', async (event) => {
+async function adminLogin(event) {
   event.preventDefault();
 
   const email = $('admin-email').value.trim();
   const password = $('admin-password').value;
-
   const button = $('admin-login-form').querySelector('button');
-  const message = $('admin-login-message');
 
   button.disabled = true;
   button.textContent = 'Entrando...';
+
+  showMessage($('admin-login-message'), '');
 
   try {
     const { data, error } = await supabaseClient.auth.signInWithPassword({
@@ -267,10 +190,7 @@ $('admin-login-form').addEventListener('submit', async (event) => {
 
     if (!data.user || data.user.id !== ADMIN_UID) {
       await supabaseClient.auth.signOut();
-
-      throw new Error(
-        'Esta conta não tem permissão de administrador.'
-      );
+      throw new Error('Esta conta não tem permissão de administrador.');
     }
 
     $('admin-login').hidden = true;
@@ -280,30 +200,27 @@ $('admin-login-form').addEventListener('submit', async (event) => {
 
   } catch (error) {
     console.error('Erro no login:', error);
-
     showMessage(
-      message,
+      $('admin-login-message'),
       error.message || 'Não foi possível entrar.'
     );
-
   } finally {
     button.disabled = false;
     button.textContent = 'Entrar';
   }
-});
-
-/* ========================================
-   CARREGAR CONVIDADOS CONFIRMADOS
-======================================== */
+}
 
 async function loadGuests() {
   const list = $('guest-list');
   const count = $('guest-count');
+  const refresh = $('refresh-guests');
 
-  list.innerHTML = '<p>Carregando convidados...</p>';
+  list.textContent = 'Carregando convidados...';
+  count.textContent = 'Consultando lista...';
+
+  if (refresh) refresh.disabled = true;
 
   try {
-    // Confirmar que existe uma sessão administrativa
     const { data: sessionData, error: sessionError } =
       await supabaseClient.auth.getSession();
 
@@ -313,30 +230,26 @@ async function loadGuests() {
       !sessionData.session ||
       sessionData.session.user.id !== ADMIN_UID
     ) {
-      throw new Error('Sessão administrativa inválida.');
+      throw new Error('Você não tem permissão para acessar esta lista.');
     }
 
     const { data, error } = await supabaseClient
       .from('guest_registrations')
-      .select('name, created_at, status')
+      .select('id, name, created_at, status')
       .eq('status', 'confirmed')
       .order('created_at', { ascending: false });
 
     if (error) throw error;
 
-    count.textContent =
-      `Total de convidados: ${data.length}`;
-
     list.innerHTML = '';
+    count.textContent = `Total de convidados confirmados: ${data.length}`;
 
-    if (!data.length) {
-      list.innerHTML =
-        '<p>Nenhum convidado confirmado ainda.</p>';
-
+    if (data.length === 0) {
+      list.textContent = 'Nenhum convidado confirmado ainda.';
       return;
     }
 
-    data.forEach((guest) => {
+    data.forEach(guest => {
       const item = document.createElement('div');
       item.className = 'guest-item';
 
@@ -344,79 +257,53 @@ async function loadGuests() {
       name.textContent = guest.name;
 
       const date = document.createElement('span');
-
       date.textContent = guest.created_at
         ? new Date(guest.created_at).toLocaleString('pt-BR')
         : 'Data não disponível';
 
       item.appendChild(name);
       item.appendChild(date);
-
       list.appendChild(item);
     });
 
   } catch (error) {
     console.error('Erro ao carregar convidados:', error);
-
-    count.textContent = 'Erro ao carregar convidados';
-
-    list.textContent =
-      error.message || 'Não foi possível carregar a lista.';
+    count.textContent = 'Não foi possível carregar os convidados.';
+    list.textContent = error.message || 'Erro desconhecido.';
+  } finally {
+    if (refresh) refresh.disabled = false;
   }
 }
 
-/* ========================================
-   SAIR DO ADMINISTRADOR
-======================================== */
-
-$('admin-logout').addEventListener('click', async () => {
+async function adminLogout() {
   try {
     await supabaseClient.auth.signOut();
 
     $('admin-dashboard').hidden = true;
     $('admin-login').hidden = false;
-
     $('admin-login-form').reset();
 
-    $('admin-login-message').textContent = '';
+    showMessage($('admin-login-message'), '');
 
   } catch (error) {
     console.error('Erro ao sair:', error);
   }
-});
-
-/* ========================================
-   CONTAGEM REGRESSIVA
-======================================== */
+}
 
 function updateCountdown() {
   const eventDate = new Date('2026-12-16T18:00:00-03:00');
-  const now = new Date();
-
-  const difference = eventDate.getTime() - now.getTime();
+  const difference = eventDate.getTime() - Date.now();
 
   if (difference <= 0) {
-    $('countdown').innerHTML =
-      '<h3>O grande dia chegou! ✨</h3>';
-
+    $('countdown').innerHTML = '<h3>O grande dia chegou! ✨</h3>';
+    clearInterval(countdownInterval);
     return;
   }
 
-  const days = Math.floor(
-    difference / (1000 * 60 * 60 * 24)
-  );
-
-  const hours = Math.floor(
-    (difference / (1000 * 60 * 60)) % 24
-  );
-
-  const minutes = Math.floor(
-    (difference / (1000 * 60)) % 60
-  );
-
-  const seconds = Math.floor(
-    (difference / 1000) % 60
-  );
+  const days = Math.floor(difference / 86400000);
+  const hours = Math.floor((difference / 3600000) % 24);
+  const minutes = Math.floor((difference / 60000) % 60);
+  const seconds = Math.floor((difference / 1000) % 60);
 
   $('days').textContent = String(days).padStart(2, '0');
   $('hours').textContent = String(hours).padStart(2, '0');
@@ -424,29 +311,53 @@ function updateCountdown() {
   $('seconds').textContent = String(seconds).padStart(2, '0');
 }
 
-/* ========================================
-   INICIALIZAÇÃO
-======================================== */
-
 async function initialize() {
-  updateCountdown();
-
-  setInterval(updateCountdown, 1000);
-
-  await checkRegistration();
-
-  const { data, error } = await supabaseClient.auth.getSession();
-
-  if (error) {
-    console.error('Erro ao verificar sessão:', error);
+  if (!window.supabase) {
+    alert('Não foi possível carregar o Supabase. Verifique sua conexão.');
     return;
   }
 
-  if (data.session && data.session.user.id === ADMIN_UID) {
-    $('admin-login').hidden = true;
-    $('admin-dashboard').hidden = false;
+  try {
+    supabaseClient = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
 
-    await loadGuests();
+    guestToken = getGuestToken();
+
+    $('registration-form').addEventListener('submit', registerGuest);
+    $('cancel-registration').addEventListener('click', cancelRegistration);
+
+    $('open-admin').addEventListener('click', openAdminModal);
+    $('close-admin').addEventListener('click', closeAdminModal);
+
+    $('admin-modal').addEventListener('click', event => {
+      if (event.target === $('admin-modal')) {
+        closeAdminModal();
+      }
+    });
+
+    $('admin-login-form').addEventListener('submit', adminLogin);
+    $('admin-logout').addEventListener('click', adminLogout);
+    $('refresh-guests').addEventListener('click', loadGuests);
+
+    updateCountdown();
+    countdownInterval = setInterval(updateCountdown, 1000);
+
+    await checkRegistration();
+
+    const { data, error } = await supabaseClient.auth.getSession();
+
+    if (error) throw error;
+
+    if (data.session && data.session.user.id === ADMIN_UID) {
+      $('admin-login').hidden = true;
+      $('admin-dashboard').hidden = false;
+      await loadGuests();
+    }
+
+  } catch (error) {
+    console.error('Erro ao inicializar:', error);
   }
 }
 
